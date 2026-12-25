@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>പുത്തൻപണം</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    input, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; box-sizing: border-box; }
+    input { background: #0f172a; color: #f8fafc; }
+    button { background: #16a34a; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    .btn-row { display: flex; gap: 8px; }
+    .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #334155; }
+    .muted { color: #94a3b8; font-size: 13px; }
+    .hide { display: none; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs button { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>പുത്തൻപണം</h2>
+
+    <div id="authBox" class="card">
+      <h3>ലോഗിൻ / പുതിയ അക്കൗണ്ട്</h3>
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Password (കുറഞ്ഞത് 6 അക്ഷരം)" />
+      <div class="btn-row">
+        <button type="button" onclick="signIn()">Login</button>
+        <button type="button" class="secondary" onclick="signUp()">Sign Up</button>
+      </div>
+      <p id="authMsg" class="muted"></p>
+    </div>
+
+    <div id="appBox" class="hide">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div id="userEmail" style="font-weight:600;"></div>
+          <div class="muted">കണക്ക് ബുക്ക്</div>
+        </div>
+        <button type="button" class="secondary" style="width:auto; padding:8px 14px;" onclick="signOut()">Logout</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="secondary" onclick="showTab('loans')">Loans</button>
+        <button type="button" class="secondary" onclick="showTab('draws')">Personal Draws</button>
+        <button type="button" class="secondary" onclick="showTab('interest')">Interest Logs</button>
+      </div>
+
+      <div id="tab-loans" class="card">
+        <h3>പുതിയ Loan ചേർക്കുക</h3>
+        <input id="loanPerson" placeholder="പേര്" />
+        <input id="loanAmount" type="number" placeholder="തുക" />
+        <button type="button" onclick="addLoan()">Save Loan</button>
+        <div id="loansList" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="tab-draws" class="card hide">
+        <h3>Personal Draw ചേർക്കുക</h3>
+        <input id="drawReason" placeholder="വിവരണം" />
+        <input id="drawAmount" type="number" placeholder="തുക" />
+        <button type="button" onclick="addDraw()">Save Draw</button>
+        <div id="drawsList" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="tab-interest" class="card hide">
+        <h3>Interest Log ചേർക്കുക</h3>
+        <input id="intNote" placeholder="കുറിപ്പ്" />
+        <input id="intAmount" type="number" placeholder="തുക" />
+        <button type="button" onclick="addInterest()">Save Interest</button>
+        <div id="interestList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://onfilxzgkzccbuznkvyu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_a537jzyxAvnCL3sEuFvOLA_3yxuLInL";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        document.getElementById("authBox").classList.add("hide");
+        document.getElementById("appBox").classList.remove("hide");
+        document.getElementById("userEmail").textContent = session.user.email;
+        loadAll();
+      } else {
+        document.getElementById("authBox").classList.remove("hide");
+        document.getElementById("appBox").classList.add("hide");
+      }
+    }
+
+    async function signIn() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      document.getElementById("authMsg").textContent = error ? error.message : "ലോഗിൻ വിജയിച്ചു!";
+      if (!error) checkSession();
+    }
+
+    async function signUp() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      if (!email || password.length < 6) {
+        document.getElementById("authMsg").textContent = "ശരിയായ ഇമെയിലും കുറഞ്ഞത് 6 അക്ഷരമുള്ള പാസ്‌വേർഡും നൽകുക.";
+        return;
+      }
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) {
+        document.getElementById("authMsg").textContent = error.message;
+        return;
+      }
+      if (data.session) {
+        document.getElementById("authMsg").textContent = "അക്കൗണ്ട് തയ്യാറായി, ലോഗിൻ ചെയ്യുന്നു...";
+        checkSession();
+      } else {
+        document.getElementById("authMsg").textContent = "ഇമെയിലിലേക്ക് കൺഫർമേഷൻ ലിങ്ക് അയച്ചിട്ടുണ്ട്. അത് ക്ലിക്ക് ചെയ്ത ശേഷം Login അമർത്തുക.";
+      }
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      checkSession();
+    }
+
+    function showTab(name) {
+      ["loans", "draws", "interest"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hide", t !== name);
+      });
+    }
+
+    async function loadAll() {
+      const l = await sb.from("loans").select("*").order("id", { ascending: false });
+      renderList("loansList", l.data, l.error, r => `${r.person_name || r.name || "Loan"} — ₹${r.amount ?? ""}`);
+
+      const d = await sb.from("personal_draws").select("*").order("id", { ascending: false });
+      renderList("drawsList", d.data, d.error, r => `${r.note || r.reason || "Draw"} — ₹${r.amount ?? ""}`);
+
+      const i = await sb.from("interest_logs").select("*").order("id", { ascending: false });
+      renderList("interestList", i.data, i.error, r => `${r.note || "Interest"} — ₹${r.amount ?? ""}`);
+    }
+
+    function renderList(elId, rows, err, fmt) {
+      const el = document.getElementById(elId);
+      if (err) { el.innerHTML = `<div class="muted">${err.message}</div>`; return; }
+      if (!rows || !rows.length) { el.innerHTML = `<div class="muted">എൻട്രികൾ ഇല്ല</div>`; return; }
+      el.innerHTML = rows.map(r => `<div class="row"><span>${fmt(r)}</span><span class="muted">#${r.id}</span></div>`).join("");
+    }
+
+    async function addLoan() {
+      const person_name = document.getElementById("loanPerson").value.trim();
+      const amount = Number(document.getElementById("loanAmount").value);
+      const { error } = await sb.from("loans").insert([{ person_name, amount }]);
+      if (error) alert(error.message); else { document.getElementById("loanPerson").value = ""; document.getElementById("loanAmount").value = ""; loadAll(); }
+    }
+
+    async function addDraw() {
+      const reason = document.getElementById("drawReason").value.trim();
+      const amount = Number(document.getElementById("drawAmount").value);
+      const { error } = await sb.from("personal_draws").insert([{ reason, amount }]);
+      if (error) alert(error.message); else { document.getElementById("drawReason").value = ""; document.getElementById("drawAmount").value = ""; loadAll(); }
+    }
+
+    async function addInterest() {
+      const note = document.getElementById("intNote").value.trim();
+      const amount = Number(document.getElementById("intAmount").value);
+      const { error } = await sb.from("interest_logs").insert([{ note, amount }]);
+      if (error) alert(error.message); else { document.getElementById("intNote").value = ""; document.getElementById("intAmount").value = ""; loadAll(); }
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
