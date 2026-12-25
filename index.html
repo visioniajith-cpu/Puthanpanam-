@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>പുത്തൻപണം</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
@@ -26,7 +28,6 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tabs button { margin-top: 0; flex: 1; min-width: 120px; }
 
-    /* ചെറിയ ബോക്സ് (കാർഡ്) ലിസ്റ്റ് */
     .list-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
     .item-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
@@ -66,7 +67,6 @@
         <button type="button" class="secondary" style="width:auto; padding:8px 14px;" onclick="signOut()">Logout</button>
       </div>
 
-      <!-- ഓട്ടോമാറ്റിക് കാൽക്കുലേഷൻ ബോക്സുകൾ -->
       <div class="stats">
         <div class="stat">
           <div class="muted">ആകെ Active Loans</div>
@@ -86,7 +86,6 @@
         </div>
       </div>
 
-      <!-- കമ്പാരിസൺ ബോക്സ് -->
       <div class="card">
         <strong>കമ്പാരിസൺ & ഓട്ടോ റിപ്പോർട്ട്</strong>
         <div id="compareLines" class="compare-lines"></div>
@@ -98,7 +97,6 @@
         <button type="button" class="secondary" onclick="showTab('interest')">Interest Logs</button>
       </div>
 
-      <!-- LOANS -->
       <div id="tab-loans" class="card">
         <h3 id="loanFormTitle">പുതിയ Loan ചേർക്കുക</h3>
         <input id="loanId" type="hidden" />
@@ -130,7 +128,6 @@
         <div id="loansList" class="list-stack"></div>
       </div>
 
-      <!-- DRAWS -->
       <div id="tab-draws" class="card hide">
         <h3 id="drawFormTitle">Personal Draw ചേർക്കുക</h3>
         <input id="drawId" type="hidden" />
@@ -147,7 +144,6 @@
         <div id="drawsList" class="list-stack"></div>
       </div>
 
-      <!-- INTEREST -->
       <div id="tab-interest" class="card hide">
         <h3 id="intFormTitle">Interest Log ചേർക്കുക</h3>
         <input id="intId" type="hidden" />
@@ -479,6 +475,10 @@
       const { error } = await sb.from(table).delete().eq("id", id);
       if (error) return alert(error.message);
       loadAll();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
     checkSession();
