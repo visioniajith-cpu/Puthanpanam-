@@ -8,27 +8,38 @@
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
     .wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
-    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
     input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; font-size: 15px; box-sizing: border-box; }
     input, select { background: #0f172a; color: #f8fafc; }
     button { background: #16a34a; color: #fff; border: none; font-weight: 600; cursor: pointer; }
     button.secondary { background: #334155; }
     button.danger { background: #dc2626; }
     button.warn { background: #d97706; }
-    button.small { width: auto; padding: 6px 10px; font-size: 13px; margin-top: 0; }
+    button.small { width: auto; padding: 6px 12px; font-size: 13px; margin-top: 0; }
     .btn-row { display: flex; gap: 8px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat { background: #1e293b; border-radius: 12px; padding: 12px; border: 1px solid #334155; }
     .stat .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
-    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid #334155; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .muted { color: #94a3b8; font-size: 13px; }
     .hide { display: none; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tabs button { margin-top: 0; flex: 1; min-width: 120px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #0f172a; border: 1px solid #475569; margin-left: 6px; }
-    @media (max-width: 600px) { .grid-2, .stats { grid-template-columns: 1fr; } }
+
+    /* ചെറിയ ബോക്സ് (കാർഡ്) ലിസ്റ്റ് */
+    .list-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .item-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .item-title { font-size: 16px; font-weight: 700; }
+    .item-meta { margin-top: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; font-size: 13px; color: #cbd5e1; }
+    .item-note { margin-top: 8px; font-size: 13px; color: #94a3b8; }
+    .actions { display: flex; gap: 6px; margin-top: 12px; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+    .compare-lines { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #cbd5e1; }
+
+    @media (max-width: 600px) {
+      .grid-2, .stats, .item-meta { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -55,9 +66,10 @@
         <button type="button" class="secondary" style="width:auto; padding:8px 14px;" onclick="signOut()">Logout</button>
       </div>
 
+      <!-- ഓട്ടോമാറ്റിക് കാൽക്കുലേഷൻ ബോക്സുകൾ -->
       <div class="stats">
         <div class="stat">
-          <div class="muted">ആകെ Loans (Active)</div>
+          <div class="muted">ആകെ Active Loans</div>
           <div id="sumLoans" class="val">₹0</div>
         </div>
         <div class="stat">
@@ -65,18 +77,19 @@
           <div id="sumMonthlyInt" class="val">₹0</div>
         </div>
         <div class="stat">
-          <div class="muted">Personal Draws (സ്വന്തം എടുക്കൽ)</div>
+          <div class="muted">Personal Draws</div>
           <div id="sumDraws" class="val">₹0</div>
         </div>
         <div class="stat">
-          <div class="muted">ലഭിച്ച Interest Logs</div>
+          <div class="muted">ലഭിച്ച Interest (മുതൽ: <span id="sumIntPrincipal">₹0</span>)</div>
           <div id="sumInterest" class="val">₹0</div>
         </div>
       </div>
 
+      <!-- കമ്പാരിസൺ ബോക്സ് -->
       <div class="card">
-        <strong>കമ്പാരിസൺ:</strong>
-        <span id="compareText" class="muted"></span>
+        <strong>കമ്പാരിസൺ & ഓട്ടോ റിപ്പോർട്ട്</strong>
+        <div id="compareLines" class="compare-lines"></div>
       </div>
 
       <div class="tabs">
@@ -94,30 +107,32 @@
           <input id="loanPhone" type="tel" placeholder="ഫോൺ നമ്പർ" />
         </div>
         <div class="grid-2">
-          <input id="loanAmount" type="number" placeholder="തുക (₹) *" />
-          <input id="loanMonthlyInt" type="number" step="0.01" placeholder="മാസപ്പലിശ (₹ അല്ലെങ്കിൽ %)" />
+          <input id="loanSource" placeholder="ആരുടെ കയ്യിൽ നിന്ന് പൈസ വന്നു?" />
+          <input id="loanAmount" type="number" placeholder="കൊടുത്ത തുക (₹) *" />
         </div>
         <div class="grid-2">
-          <input id="loanDate" type="date" title="ലോൺ തീയതി" />
+          <input id="loanDate" type="date" title="കൊടുത്ത തീയതി" />
           <input id="loanDueDate" type="date" title="അവസാന തീയതി" />
         </div>
         <div class="grid-2">
+          <input id="loanMonthlyInt" type="number" step="0.01" placeholder="മാസപ്പലിശ" />
           <select id="loanStatus">
             <option value="Active">Active</option>
             <option value="Closed">Closed</option>
           </select>
-          <input id="loanNote" placeholder="കുറിപ്പ്" />
         </div>
+        <input id="loanNote" placeholder="കുറിപ്പ്" />
         <div class="btn-row">
           <button type="button" onclick="saveLoan()">Save Loan</button>
           <button type="button" class="secondary" onclick="resetLoanForm()">Clear</button>
         </div>
-        <div id="loansList" style="margin-top:14px;"></div>
+
+        <div id="loansList" class="list-stack"></div>
       </div>
 
       <!-- DRAWS -->
       <div id="tab-draws" class="card hide">
-        <h3 id="drawFormTitle">Personal Draw (സ്വന്തം എടുക്കൽ) ചേർക്കുക</h3>
+        <h3 id="drawFormTitle">Personal Draw ചേർക്കുക</h3>
         <input id="drawId" type="hidden" />
         <div class="grid-2">
           <input id="drawReason" placeholder="വിവരണം / കാരണം *" />
@@ -128,7 +143,8 @@
           <button type="button" onclick="saveDraw()">Save Draw</button>
           <button type="button" class="secondary" onclick="resetDrawForm()">Clear</button>
         </div>
-        <div id="drawsList" style="margin-top:14px;"></div>
+
+        <div id="drawsList" class="list-stack"></div>
       </div>
 
       <!-- INTEREST -->
@@ -136,15 +152,20 @@
         <h3 id="intFormTitle">Interest Log ചേർക്കുക</h3>
         <input id="intId" type="hidden" />
         <div class="grid-2">
-          <input id="intNote" placeholder="കുറിപ്പ് *" />
-          <input id="intAmount" type="number" placeholder="തുക (₹) *" />
+          <input id="intPerson" placeholder="പേര് *" />
+          <input id="intPrincipal" type="number" placeholder="മുതൽ (Principal ₹)" />
         </div>
-        <input id="intDate" type="date" />
+        <div class="grid-2">
+          <input id="intAmount" type="number" placeholder="പലിശ തുക (₹) *" />
+          <input id="intDate" type="date" />
+        </div>
+        <input id="intNote" placeholder="കുറിപ്പ്" />
         <div class="btn-row">
           <button type="button" onclick="saveInterest()">Save Interest</button>
           <button type="button" class="secondary" onclick="resetIntForm()">Clear</button>
         </div>
-        <div id="interestList" style="margin-top:14px;"></div>
+
+        <div id="interestList" class="list-stack"></div>
       </div>
     </div>
   </div>
@@ -155,7 +176,6 @@
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let cache = { loans: [], draws: [], interest: [] };
-
     const fmtINR = n => "₹" + Number(n || 0).toLocaleString("en-IN");
     const todayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -196,12 +216,8 @@
       }
       const { data, error } = await sb.auth.signUp({ email, password });
       if (error) { document.getElementById("authMsg").textContent = error.message; return; }
-      if (data.session) {
-        document.getElementById("authMsg").textContent = "അക്കൗണ്ട് തയ്യാറായി, ലോഗിൻ ചെയ്യുന്നു...";
-        checkSession();
-      } else {
-        document.getElementById("authMsg").textContent = "ഇമെയിലിലേക്ക് കൺഫർമേഷൻ ലിങ്ക് അയച്ചിട്ടുണ്ട്.";
-      }
+      if (data.session) checkSession();
+      else document.getElementById("authMsg").textContent = "ഇമെയിലിലേക്ക് കൺഫർമേഷൻ ലിങ്ക് അയച്ചിട്ടുണ്ട്.";
     }
 
     async function signOut() {
@@ -225,49 +241,66 @@
       cache.interest = i.data || [];
 
       renderSummary();
-      renderLoans(l.error);
-      renderDraws(d.error);
-      renderInterest(i.error);
+      renderLoansBoxes(l.error);
+      renderDrawsBoxes(d.error);
+      renderInterestBoxes(i.error);
     }
 
     function renderSummary() {
+      const allLoansAmt = cache.loans.reduce((s, r) => s + Number(r.amount ?? r.principal ?? 0), 0);
       const activeLoans = cache.loans.filter(r => (r.status || "Active") !== "Closed");
-      const totalLoans = activeLoans.reduce((s, r) => s + Number(r.amount ?? r.principal ?? 0), 0);
-      const totalMonthlyInt = activeLoans.reduce((s, r) => s + Number(r.monthly_interest || 0), 0);
-      const totalDraws = cache.draws.reduce((s, r) => s + Number(r.amount || 0), 0);
-      const totalInterest = cache.interest.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const closedLoans = cache.loans.filter(r => (r.status || "Active") === "Closed");
 
-      document.getElementById("sumLoans").textContent = fmtINR(totalLoans);
-      document.getElementById("sumMonthlyInt").textContent = fmtINR(totalMonthlyInt);
-      document.getElementById("sumDraws").textContent = fmtINR(totalDraws);
-      document.getElementById("sumInterest").textContent = fmtINR(totalInterest);
+      const activeAmt = activeLoans.reduce((s, r) => s + Number(r.amount ?? r.principal ?? 0), 0);
+      const closedAmt = closedLoans.reduce((s, r) => s + Number(r.amount ?? r.principal ?? 0), 0);
+      const monthlyInt = activeLoans.reduce((s, r) => s + Number(r.monthly_interest || 0), 0);
 
-      const diff = totalInterest - totalDraws;
-      document.getElementById("compareText").textContent =
-        diff >= 0
-          ? `ലഭിച്ച പലിശ, Personal Draws-നേക്കാൾ ${fmtINR(diff)} കൂടുതലാണ്.`
-          : `Personal Draws, ലഭിച്ച പലിശയേക്കാൾ ${fmtINR(Math.abs(diff))} കൂടുതലാണ്.`;
+      const drawsAmt = cache.draws.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const interestAmt = cache.interest.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const intPrincipalAmt = cache.interest.reduce((s, r) => s + Number(r.principal || 0), 0);
+
+      document.getElementById("sumLoans").textContent = fmtINR(activeAmt);
+      document.getElementById("sumMonthlyInt").textContent = fmtINR(monthlyInt);
+      document.getElementById("sumDraws").textContent = fmtINR(drawsAmt);
+      document.getElementById("sumInterest").textContent = fmtINR(interestAmt);
+      document.getElementById("sumIntPrincipal").textContent = fmtINR(intPrincipalAmt);
+
+      const diff = interestAmt - drawsAmt;
+      const diffText = diff >= 0
+        ? `ലഭിച്ച പലിശ, Personal Draws-നേക്കാൾ ${fmtINR(diff)} കൂടുതലാണ്.`
+        : `Personal Draws, ലഭിച്ച പലിശയേക്കാൾ ${fmtINR(Math.abs(diff))} കൂടുതലാണ്.`;
+
+      document.getElementById("compareLines").innerHTML = `
+        <div>• ആകെ കൊടുത്ത Loans: <strong>${fmtINR(allLoansAmt)}</strong> (Active: ${activeLoans.length}, Closed: ${closedLoans.length} — ${fmtINR(closedAmt)})</div>
+        <div>• Interest Logs ആകെ മുതൽ: <strong>${fmtINR(intPrincipalAmt)}</strong> | ലഭിച്ച പലിശ: <strong>${fmtINR(interestAmt)}</strong></div>
+        <div>• ${diffText}</div>
+      `;
     }
 
-    function renderLoans(err) {
+    function renderLoansBoxes(err) {
       const el = document.getElementById("loansList");
       if (err) { el.innerHTML = `<div class="muted">${err.message}</div>`; return; }
       if (!cache.loans.length) { el.innerHTML = `<div class="muted">എൻട്രികൾ ഇല്ല</div>`; return; }
+
       el.innerHTML = cache.loans.map(r => {
+        const name = r.person_name || r.borrower_name || r.name || "-";
         const amt = r.amount ?? r.principal ?? 0;
-        const name = r.person_name || r.borrower_name || r.name || "Loan";
+        const source = r.source_person || r.giver_name || "-";
+        const phone = r.phone || r.borrower_phone || "-";
         return `
-          <div class="row">
-            <div>
-              <div><strong>${name}</strong> — ${fmtINR(amt)} <span class="badge">${r.status || "Active"}</span></div>
-              <div class="muted">
-                ${r.phone ? "📞 " + r.phone + " • " : ""}
-                ${r.loan_date ? "📅 " + r.loan_date : ""}
-                ${r.due_date ? " • Due: " + r.due_date : ""}
-                ${r.monthly_interest ? " • പലിശ: " + r.monthly_interest : ""}
-              </div>
-              ${r.note ? `<div class="muted">📝 ${r.note}</div>` : ""}
+          <div class="item-box">
+            <div class="item-top">
+              <div class="item-title">${name} — ${fmtINR(amt)}</div>
+              <span class="badge">${r.status || "Active"}</span>
             </div>
+            <div class="item-meta">
+              <div>📅 കൊടുത്ത തീയതി: <strong>${r.loan_date || "-"}</strong></div>
+              <div>📞 ഫോൺ: <strong>${phone}</strong></div>
+              <div>🏦 ആരുടെ കയ്യിൽ നിന്ന്: <strong>${source}</strong></div>
+              <div>📈 മാസപ്പലിശ: <strong>${r.monthly_interest || 0}</strong></div>
+              ${r.due_date ? `<div>⏳ അവസാന തീയതി: <strong>${r.due_date}</strong></div>` : ""}
+            </div>
+            ${r.note ? `<div class="item-note">📝 ${r.note}</div>` : ""}
             <div class="actions">
               <button type="button" class="warn small" onclick="editLoan('${r.id}')">Edit</button>
               <button type="button" class="danger small" onclick="deleteRow('loans', '${r.id}')">Delete</button>
@@ -282,11 +315,12 @@
       if (!r) return;
       document.getElementById("loanId").value = r.id;
       document.getElementById("loanPerson").value = r.person_name || r.borrower_name || r.name || "";
-      document.getElementById("loanPhone").value = r.phone || "";
+      document.getElementById("loanPhone").value = r.phone || r.borrower_phone || "";
+      document.getElementById("loanSource").value = r.source_person || r.giver_name || "";
       document.getElementById("loanAmount").value = r.amount ?? r.principal ?? "";
-      document.getElementById("loanMonthlyInt").value = r.monthly_interest ?? "";
       document.getElementById("loanDate").value = r.loan_date || "";
       document.getElementById("loanDueDate").value = r.due_date || "";
+      document.getElementById("loanMonthlyInt").value = r.monthly_interest ?? "";
       document.getElementById("loanStatus").value = r.status || "Active";
       document.getElementById("loanNote").value = r.note || "";
       document.getElementById("loanFormTitle").textContent = "Loan എഡിറ്റ് ചെയ്യുക (#" + r.id + ")";
@@ -294,7 +328,7 @@
     }
 
     function resetLoanForm() {
-      ["loanId","loanPerson","loanPhone","loanAmount","loanMonthlyInt","loanDueDate","loanNote"].forEach(id => document.getElementById(id).value = "");
+      ["loanId","loanPerson","loanPhone","loanSource","loanAmount","loanDueDate","loanMonthlyInt","loanNote"].forEach(id => document.getElementById(id).value = "");
       document.getElementById("loanDate").value = todayStr();
       document.getElementById("loanStatus").value = "Active";
       document.getElementById("loanFormTitle").textContent = "പുതിയ Loan ചേർക്കുക";
@@ -309,10 +343,11 @@
       const payload = {
         person_name,
         phone: document.getElementById("loanPhone").value.trim() || null,
+        source_person: document.getElementById("loanSource").value.trim() || null,
         amount,
-        monthly_interest: Number(document.getElementById("loanMonthlyInt").value) || 0,
         loan_date: document.getElementById("loanDate").value || todayStr(),
         due_date: document.getElementById("loanDueDate").value || null,
+        monthly_interest: Number(document.getElementById("loanMonthlyInt").value) || 0,
         status: document.getElementById("loanStatus").value,
         note: document.getElementById("loanNote").value.trim() || null
       };
@@ -326,15 +361,16 @@
       loadAll();
     }
 
-    function renderDraws(err) {
+    function renderDrawsBoxes(err) {
       const el = document.getElementById("drawsList");
       if (err) { el.innerHTML = `<div class="muted">${err.message}</div>`; return; }
       if (!cache.draws.length) { el.innerHTML = `<div class="muted">എൻട്രികൾ ഇല്ല</div>`; return; }
+
       el.innerHTML = cache.draws.map(r => `
-        <div class="row">
-          <div>
-            <div><strong>${r.reason || r.note || "Draw"}</strong> — ${fmtINR(r.amount)}</div>
-            <div class="muted">${r.draw_date || r.created_at?.slice(0,10) || ""}</div>
+        <div class="item-box">
+          <div class="item-top">
+            <div class="item-title">${r.reason || r.note || "Draw"} — ${fmtINR(r.amount)}</div>
+            <span class="badge">${r.draw_date || r.created_at?.slice(0,10) || "-"}</span>
           </div>
           <div class="actions">
             <button type="button" class="warn small" onclick="editDraw('${r.id}')">Edit</button>
@@ -358,7 +394,7 @@
     function resetDrawForm() {
       ["drawId","drawReason","drawAmount"].forEach(id => document.getElementById(id).value = "");
       document.getElementById("drawDate").value = todayStr();
-      document.getElementById("drawFormTitle").textContent = "Personal Draw (സ്വന്തം എടുക്കൽ) ചേർക്കുക";
+      document.getElementById("drawFormTitle").textContent = "Personal Draw ചേർക്കുക";
     }
 
     async function saveDraw() {
@@ -375,16 +411,22 @@
       loadAll();
     }
 
-    function renderInterest(err) {
+    function renderInterestBoxes(err) {
       const el = document.getElementById("interestList");
       if (err) { el.innerHTML = `<div class="muted">${err.message}</div>`; return; }
       if (!cache.interest.length) { el.innerHTML = `<div class="muted">എൻട്രികൾ ഇല്ല</div>`; return; }
+
       el.innerHTML = cache.interest.map(r => `
-        <div class="row">
-          <div>
-            <div><strong>${r.note || "Interest"}</strong> — ${fmtINR(r.amount)}</div>
-            <div class="muted">${r.created_at?.slice(0,10) || ""}</div>
+        <div class="item-box">
+          <div class="item-top">
+            <div class="item-title">${r.person_name || "-"} — പലിശ ${fmtINR(r.amount)}</div>
+            <span class="badge">${r.int_date || r.created_at?.slice(0,10) || "-"}</span>
           </div>
+          <div class="item-meta">
+            <div>💰 മുതൽ: <strong>${fmtINR(r.principal)}</strong></div>
+            <div>📅 തീയതി: <strong>${r.int_date || r.created_at?.slice(0,10) || "-"}</strong></div>
+          </div>
+          ${r.note ? `<div class="item-note">📝 ${r.note}</div>` : ""}
           <div class="actions">
             <button type="button" class="warn small" onclick="editInterest('${r.id}')">Edit</button>
             <button type="button" class="danger small" onclick="deleteRow('interest_logs', '${r.id}')">Delete</button>
@@ -397,24 +439,33 @@
       const r = cache.interest.find(x => String(x.id) === String(id));
       if (!r) return;
       document.getElementById("intId").value = r.id;
-      document.getElementById("intNote").value = r.note || "";
+      document.getElementById("intPerson").value = r.person_name || "";
+      document.getElementById("intPrincipal").value = r.principal ?? "";
       document.getElementById("intAmount").value = r.amount ?? "";
+      document.getElementById("intDate").value = r.int_date || "";
+      document.getElementById("intNote").value = r.note || "";
       document.getElementById("intFormTitle").textContent = "Interest എഡിറ്റ് ചെയ്യുക (#" + r.id + ")";
       showTab("interest");
     }
 
     function resetIntForm() {
-      ["intId","intNote","intAmount"].forEach(id => document.getElementById(id).value = "");
+      ["intId","intPerson","intPrincipal","intAmount","intNote"].forEach(id => document.getElementById(id).value = "");
       document.getElementById("intDate").value = todayStr();
       document.getElementById("intFormTitle").textContent = "Interest Log ചേർക്കുക";
     }
 
     async function saveInterest() {
       const id = document.getElementById("intId").value;
-      const note = document.getElementById("intNote").value.trim();
+      const person_name = document.getElementById("intPerson").value.trim();
       const amount = Number(document.getElementById("intAmount").value);
-      if (!note || !amount) return alert("കുറിപ്പും തുകയും നൽകുക.");
-      const payload = { note, amount };
+      if (!person_name || !amount) return alert("പേരും പലിശ തുകയും നൽകുക.");
+      const payload = {
+        person_name,
+        principal: Number(document.getElementById("intPrincipal").value) || 0,
+        amount,
+        int_date: document.getElementById("intDate").value || todayStr(),
+        note: document.getElementById("intNote").value.trim() || null
+      };
       const res = id
         ? await sb.from("interest_logs").update(payload).eq("id", id)
         : await sb.from("interest_logs").insert([payload]);
