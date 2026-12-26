@@ -1,726 +1,139 @@
 <!DOCTYPE html>
 <html lang="ml">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Puthanpanam - പുത്തൻപണം</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0f172a">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&display=swap');
-    body {
-      font-family: 'Manjari', sans-serif;
-      background-color: #0b1120;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background-color: #334155;
-      border-radius: 4px;
-    }
-  </style>
-</head>
-<body class="text-slate-100 min-h-screen pb-12">
-
-  <!-- TOP APP BAR -->
-  <header class="sticky top-0 z-50 bg-[#0f172a]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between shadow-lg">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-        <i class="fa-solid fa-dove text-lg"></i>
-      </div>
-      <div>
-        <h1 class="font-bold text-lg tracking-wide text-blue-400">പുത്തൻപണം</h1>
-        <p class="text-[10px] text-slate-400">ലോൺ & പലിശ മാനേജർ</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <button id="btn-export" class="p-2 text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg text-sm" title="ഡാറ്റ ബാക്കപ്പ്">
-        <i class="fa-solid fa-download"></i>
-      </button>
-      <div class="text-xs px-2.5 py-1 bg-green-500/10 text-green-400 rounded-full border border-green-500/20 font-bold flex items-center gap-1.5">
-        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> ലൈവ്
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-md mx-auto px-4 mt-4 space-y-5">
-
-    <!-- 🔔 REMINDERS / DUE NOTIFICATIONS -->
-    <section id="reminder-section" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center gap-2 mb-3 text-amber-400 font-bold">
-        <i class="fa-solid fa-bell animate-bounce text-lg"></i>
-        <span>പലിശ റിമൈൻഡറുകൾ / തീയതി എത്തിയവ</span>
-      </div>
-      <div id="reminder-list" class="space-y-2 max-h-40 overflow-y-auto custom-scrollbar">
-        <!-- Reminders will load here -->
-      </div>
-    </section>
-
-    <!-- 📊 STATS DASHBOARD -->
-    <section class="grid grid-cols-2 gap-3">
-      <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md">
-        <p class="text-slate-400 text-xs mb-1">ആകെ Active Loans</p>
-        <p id="stat-active-loans" class="text-2xl font-bold text-blue-400">₹0</p>
-        <p id="stat-active-count" class="text-[11px] text-slate-400 mt-1">0 എണ്ണം</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md">
-        <p class="text-slate-400 text-xs mb-1">പ്രതീക്ഷിക്കുന്ന മാസപ്പലിശ</p>
-        <p id="stat-expected-interest" class="text-2xl font-bold text-amber-400">₹0</p>
-        <p class="text-[11px] text-slate-400 mt-1">മാസത്തിൽ ലഭിക്കേണ്ടത്</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md">
-        <p class="text-slate-400 text-xs mb-1">ലഭിച്ച പലിശ (ആകെ)</p>
-        <p id="stat-received-interest" class="text-2xl font-bold text-emerald-400">₹0</p>
-        <p id="stat-interest-count" class="text-[11px] text-slate-400 mt-1">0 തവണകൾ</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 shadow-md">
-        <p class="text-slate-400 text-xs mb-1">Personal Draws</p>
-        <p id="stat-total-draws" class="text-2xl font-bold text-rose-400">₹0</p>
-        <p id="stat-draws-count" class="text-[11px] text-slate-400 mt-1">0 തവണകൾ</p>
-      </div>
-    </section>
-
-    <!-- 📊 SUMMARY REPORT CARD -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-      <h3 class="text-slate-300 font-bold text-sm mb-2 flex items-center gap-2">
-        <i class="fa-solid fa-chart-pie text-indigo-400"></i> കംപാരിസൺ & ഓട്ടോ റിപ്പോർട്ട്
-      </h3>
-      <div id="summary-text" class="text-xs text-slate-300 space-y-1.5 leading-relaxed bg-slate-950/50 p-3 rounded-xl border border-slate-800/60">
-        കണക്കുകൾ ലോഡ് ചെയ്യുന്നു...
-      </div>
-    </section>
-
-    <!-- 🎛️ NAVIGATION TABS -->
-    <div class="flex bg-slate-900 p-1.5 rounded-xl border border-slate-800 gap-1">
-      <button onclick="switchTab('loans')" id="tab-loans" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all bg-blue-600 text-white shadow">
-        Loans
-      </button>
-      <button onclick="switchTab('interest')" id="tab-interest" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white">
-        Interest Logs
-      </button>
-      <button onclick="switchTab('draws')" id="tab-draws" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white">
-        Personal Draws
-      </button>
-    </div>
-
-    <!-- 📁 SECTION 1: LOANS -->
-    <div id="section-loans" class="space-y-4">
-      <!-- Add Loan Form -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <h3 class="font-bold text-sm text-blue-400 mb-3 flex items-center gap-2">
-          <i class="fa-solid fa-plus-circle"></i> പുതിയ Loan ചേർക്കുക
-        </h3>
-        <form id="loan-form" class="space-y-3 text-sm">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">പേര് *</label>
-              <input type="text" id="loan-name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="സുധീഷ്">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">ഫോൺ നമ്പർ</label>
-              <input type="tel" id="loan-phone" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="9876543210">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">തുക (₹) *</label>
-              <input type="number" id="loan-amount" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="20000">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">മാസപ്പലിശ (₹) *</label>
-              <input type="number" id="loan-interest" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="3000">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">കൊടുത്ത തീയതി *</label>
-              <input type="date" id="loan-date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">ആരുടെ പണം (Source)</label>
-              <input type="text" id="loan-source" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="സ്വന്തം / സുഹൃത്ത്">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">കുറിപ്പ്</label>
-            <input type="text" id="loan-note" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-blue-500 focus:outline-none" placeholder="കുറിപ്പുകൾ ഉണ്ടെങ്കിൽ...">
-          </div>
-
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-blue-600/10 flex items-center justify-center gap-2">
-            <i class="fa-solid fa-save"></i> ലോൺ സേവ് ചെയ്യുക
-          </button>
-        </form>
-      </section>
-
-      <!-- Loans List (Sorted bottom-to-top by date: oldest at bottom, newest at top) -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-sm text-slate-300 flex items-center gap-2">
-            <i class="fa-solid fa-list-check text-blue-400"></i> ലോൺ ഹിസ്റ്ററി
-          </h3>
-          <span class="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">
-            തീയതി അനുസരിച്ച് (താഴെ നിന്ന് മുകളിലോട്ട്)
-          </span>
-        </div>
-        <div id="loans-list" class="space-y-3">
-          <!-- Loans items will render here -->
-        </div>
-      </section>
-    </div>
-
-    <!-- 📁 SECTION 2: INTEREST LOGS -->
-    <div id="section-interest" class="hidden space-y-4">
-      <!-- Add Interest Form -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <h3 class="font-bold text-sm text-emerald-400 mb-3 flex items-center gap-2">
-          <i class="fa-solid fa-plus-circle"></i> പലിശ ലഭിച്ചത് രേഖപ്പെടുത്തുക
-        </h3>
-        <form id="interest-form" class="space-y-3 text-sm">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">ലോൺ തിരഞ്ഞെടുക *</label>
-            <select id="interest-loan-id" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
-              <option value="">ആരിൽ നിന്നാണ് ലഭിച്ചത്?</option>
-              <!-- Options load dynamically -->
-            </select>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">ലഭിച്ച തുക (₹) *</label>
-              <input type="number" id="interest-amount" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none" placeholder="3000">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">ലഭിച്ച തീയതി *</label>
-              <input type="date" id="interest-date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">കുറിപ്പ്</label>
-            <input type="text" id="interest-note" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none" placeholder="ഏത് മാസത്തെ പലിശ, തുടങ്ങിയവ...">
-          </div>
-
-          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-emerald-600/10 flex items-center justify-center gap-2">
-            <i class="fa-solid fa-check-double"></i> പലിശ സേവ് ചെയ്യുക
-          </button>
-        </form>
-      </section>
-
-      <!-- Interest List (Sorted bottom-to-top by date: oldest at bottom, newest at top) -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-sm text-slate-300 flex items-center gap-2">
-            <i class="fa-solid fa-history text-emerald-400"></i> പലിശ ലഭിച്ച ഹിസ്റ്ററി
-          </h3>
-          <span class="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">
-            തീയതി അനുസരിച്ച് (താഴെ നിന്ന് മുകളിലോട്ട്)
-          </span>
-        </div>
-        <div id="interest-list" class="space-y-3">
-          <!-- Interest items will render here -->
-        </div>
-      </section>
-    </div>
-
-    <!-- 📁 SECTION 3: PERSONAL DRAWS -->
-    <div id="section-draws" class="hidden space-y-4">
-      <!-- Add Personal Draw Form -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <h3 class="font-bold text-sm text-rose-400 mb-3 flex items-center gap-2">
-          <i class="fa-solid fa-plus-circle"></i> Personal Draw ചേർക്കുക
-        </h3>
-        <form id="draw-form" class="space-y-3 text-sm">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">തുക (₹) *</label>
-              <input type="number" id="draw-amount" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-rose-500 focus:outline-none" placeholder="5000">
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">എടുത്ത തീയതി *</label>
-              <input type="date" id="draw-date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-rose-500 focus:outline-none">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">ആവശ്യം / കാരണം *</label>
-            <input type="text" id="draw-purpose" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-rose-500 focus:outline-none" placeholder="വീട്ടുചിലവ്, ആശുപത്രി, വണ്ടിപ്പണി...">
-          </div>
-
-          <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-rose-600/10 flex items-center justify-center gap-2">
-            <i class="fa-solid fa-wallet"></i> ഡ്രോ സേവ് ചെയ്യുക
-          </button>
-        </form>
-      </section>
-
-      <!-- Personal Draws List (Sorted bottom-to-top by date: oldest at bottom, newest at top) -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md">
-        <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-sm text-slate-300 flex items-center gap-2">
-            <i class="fa-solid fa-history text-rose-400"></i> പേഴ്സണൽ ഡ്രോ ഹിസ്റ്ററി
-          </h3>
-          <span class="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">
-            തീയതി അനുസരിച്ച് (താഴെ നിന്ന് മുകളിലോട്ട്)
-          </span>
-        </div>
-        <div id="draws-list" class="space-y-3">
-          <!-- Draws items will render here -->
-        </div>
-      </section>
-    </div>
-
-  </main>
-
-  <!-- PWA Service Worker Registration -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').then(() => {
-        console.log('Service Worker Registered');
-      });
-    }
-
-    // --- APPLICATION CORE LOGIC ---
-    let loans = JSON.parse(localStorage.getItem('p_loans')) || [];
-    let interestLogs = JSON.parse(localStorage.getItem('p_interest')) || [];
-    let draws = JSON.parse(localStorage.getItem('p_draws')) || [];
-
-    // Helper: format Malayalam Date
-    function formatDate(dateStr) {
-      if (!dateStr) return '';
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear();
-      return `${day}/${month}/${year}`;
-    }
-
-    // Helper: Sort ascending by date (oldest first/bottom, newest last/top)
-    function sortByDateAscending(arr) {
-      return [...arr].sort((a, b) => new Date(a.date) - new Date(b.date));
-    }
-
-    // Form defaults: set today
-    document.addEventListener("DOMContentLoaded", () => {
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('loan-date').value = today;
-      document.getElementById('interest-date').value = today;
-      document.getElementById('draw-date').value = today;
-      
-      initApp();
-    });
-
-    function saveToStorage() {
-      localStorage.setItem('p_loans', JSON.stringify(loans));
-      localStorage.setItem('p_interest', JSON.stringify(interestLogs));
-      localStorage.setItem('p_draws', JSON.stringify(draws));
-      initApp();
-    }
-
-    function initApp() {
-      updateDashboard();
-      renderLoans();
-      renderInterestLogs();
-      renderDraws();
-      populateLoanSelect();
-      checkReminders();
-    }
-
-    // TAB SWITCHER
-    function switchTab(tab) {
-      document.getElementById('section-loans').classList.add('hidden');
-      document.getElementById('section-interest').classList.add('hidden');
-      document.getElementById('section-draws').classList.add('hidden');
-
-      document.getElementById('tab-loans').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white';
-      document.getElementById('tab-interest').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white';
-      document.getElementById('tab-draws').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white';
-
-      if (tab === 'loans') {
-        document.getElementById('section-loans').classList.remove('hidden');
-        document.getElementById('tab-loans').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all bg-blue-600 text-white shadow';
-      } else if (tab === 'interest') {
-        document.getElementById('section-interest').classList.remove('hidden');
-        document.getElementById('tab-interest').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all bg-emerald-600 text-white shadow';
-      } else if (tab === 'draws') {
-        document.getElementById('section-draws').classList.remove('hidden');
-        document.getElementById('tab-draws').className = 'flex-1 py-2 text-center text-xs font-bold rounded-lg transition-all bg-rose-600 text-white shadow';
-      }
-    }
-
-    // UPDATE DASHBOARD STATS & AUTO REPORT
-    function updateDashboard() {
-      const activeLoans = loans.filter(l => l.status === 'Active');
-      const totalActiveAmount = activeLoans.reduce((sum, l) => sum + Number(l.amount), 0);
-      const expectedMonthlyInterest = activeLoans.reduce((sum, l) => sum + Number(l.monthlyInterest), 0);
-      const totalReceivedInterest = interestLogs.reduce((sum, i) => sum + Number(i.amount), 0);
-      const totalDraws = draws.reduce((sum, d) => sum + Number(d.amount), 0);
-
-      document.getElementById('stat-active-loans').innerText = `₹${totalActiveAmount.toLocaleString('en-IN')}`;
-      document.getElementById('stat-active-count').innerText = `${activeLoans.length} എണ്ണം`;
-      document.getElementById('stat-expected-interest').innerText = `₹${expectedMonthlyInterest.toLocaleString('en-IN')}`;
-      document.getElementById('stat-received-interest').innerText = `₹${totalReceivedInterest.toLocaleString('en-IN')}`;
-      document.getElementById('stat-interest-count').innerText = `${interestLogs.length} തവണകൾ`;
-      document.getElementById('stat-total-draws').innerText = `₹${totalDraws.toLocaleString('en-IN')}`;
-      document.getElementById('stat-draws-count').innerText = `${draws.length} തവണകൾ`;
-
-      const closedCount = loans.filter(l => l.status === 'Closed').length;
-      const totalAllTimeLoans = loans.reduce((sum, l) => sum + Number(l.amount), 0);
-
-      let comparisonMsg = '';
-      if (totalReceivedInterest > totalDraws) {
-        comparisonMsg = `ലഭിച്ച പലിശ, Personal Draws-നേക്കാൾ <span class="text-emerald-400 font-bold">₹${(totalReceivedInterest - totalDraws).toLocaleString('en-IN')} കൂടുതലാണ്</span>.`;
-      } else if (totalDraws > totalReceivedInterest) {
-        comparisonMsg = `Personal Draws, ലഭിച്ച പലിശയേക്കാൾ <span class="text-rose-400 font-bold">₹${(totalDraws - totalReceivedInterest).toLocaleString('en-IN')} കൂടുതലാണ്</span>.`;
-      } else {
-        comparisonMsg = `ലഭിച്ച പലിശയും Personal Draws-ഉം തുല്യമാണ് (₹${totalReceivedInterest.toLocaleString('en-IN')}).`;
-      }
-
-      document.getElementById('summary-text').innerHTML = `
-        <div class="flex items-start gap-1">
-          <span class="text-blue-400">•</span>
-          <span>ആകെ കൊടുത്ത Loans: <strong>₹${totalAllTimeLoans.toLocaleString('en-IN')}</strong> (Active: ${activeLoans.length}, Closed: ${closedCount})</span>
-        </div>
-        <div class="flex items-start gap-1">
-          <span class="text-emerald-400">•</span>
-          <span>ആകെ ലഭിച്ച പലിശ: <strong>₹${totalReceivedInterest.toLocaleString('en-IN')}</strong> | Personal Draws: <strong>₹${totalDraws.toLocaleString('en-IN')}</strong></span>
-        </div>
-        <div class="flex items-start gap-1 mt-1 pt-1.5 border-t border-slate-800/80">
-          <span class="text-indigo-400">•</span>
-          <span>${comparisonMsg}</span>
-        </div>
-      `;
-    }
-
-    // 🔔 REMINDERS LOGIC
-    function checkReminders() {
-      const activeLoans = loans.filter(l => l.status === 'Active');
-      const container = document.getElementById('reminder-list');
-      const section = document.getElementById('reminder-section');
-      container.innerHTML = '';
-
-      const today = new Date();
-      const currentDay = today.getDate();
-      let alertCount = 0;
-
-      activeLoans.forEach(l => {
-        const loanDate = new Date(l.date);
-        const dueDay = loanDate.getDate();
-
-        // If today is due day or within +/- 2 days
-        if (currentDay === dueDay) {
-          alertCount++;
-          container.innerHTML += `
-            <div class="flex justify-between items-center bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/20 text-xs">
-              <div>
-                <span class="font-bold text-amber-300">${l.name}</span>
-                <span class="text-slate-400 text-[10px] ml-1">(${l.phone || 'ഫോൺ ഇല്ല'})</span>
-                <p class="text-slate-300 text-[11px] mt-0.5">ഇന്ന് പലിശ വാങ്ങേണ്ട തീയതിയാണ്! (പലിശ: ₹${Number(l.monthlyInterest).toLocaleString('en-IN')})</p>
-              </div>
-              <button onclick="quickPayInterest('${l.id}', ${l.monthlyInterest})" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow">
-                <i class="fa-solid fa-receipt"></i> വാങ്ങുക
-              </button>
-            </div>
-          `;
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puthanpanam</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" href="./android-chrome-192x192.png">
+    <link rel="apple-touch-icon" href="./android-chrome-192x192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0b0f19;
         }
-      });
+        .tab-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen pb-20">
 
-      if (alertCount > 0) {
-        section.classList.remove('hidden');
-      } else {
-        section.classList.add('hidden');
-      }
-    }
-
-    function quickPayInterest(loanId, amount) {
-      const loan = loans.find(l => l.id === loanId);
-      if (!loan) return;
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const newLog = {
-        id: 'int_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        loanId: loanId,
-        loanName: loan.name,
-        amount: Number(amount),
-        date: todayStr,
-        note: 'റിമൈൻഡർ വഴി ലഭിച്ചത്'
-      };
-
-      interestLogs.push(newLog);
-      saveToStorage();
-      alert(`പലിശ ലഭിച്ചത് രേഖപ്പെടുത്തി: ${loan.name} - ₹${amount}`);
-    }
-
-    // Populate Loan Select
-    function populateLoanSelect() {
-      const select = document.getElementById('interest-loan-id');
-      select.innerHTML = '<option value="">ആരിൽ നിന്നാണ് ലഭിച്ചത്?</option>';
-      loans.filter(l => l.status === 'Active').forEach(l => {
-        select.innerHTML += `<option value="${l.id}">${l.name} (പലിശ: ₹${Number(l.monthlyInterest).toLocaleString('en-IN')})</option>`;
-      });
-    }
-
-    // 1. RENDER LOANS (Bottom to Top: oldest at bottom, newest at top)
-    function renderLoans() {
-      const container = document.getElementById('loans-list');
-      container.innerHTML = '';
-
-      if (loans.length === 0) {
-        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-6">ലോണുകൾ ഒന്നും ചേർത്തിട്ടില്ല</div>`;
-        return;
-      }
-
-      // Sort Ascending (Oldest date at the bottom, newest date at the top)
-      const sortedLoans = sortByDateAscending(loans).reverse();
-
-      sortedLoans.forEach(l => {
-        const isClosed = l.status === 'Closed';
-        container.innerHTML += `
-          <div class="bg-slate-950/70 border ${isClosed ? 'border-slate-800/50 opacity-70' : 'border-slate-800'} rounded-xl p-3.5 shadow-sm space-y-2 relative overflow-hidden">
-            ${isClosed ? '<div class="absolute top-0 right-0 bg-slate-800 text-slate-400 text-[9px] px-2 py-0.5 rounded-bl-lg font-bold">CLOSED</div>' : ''}
-            <div class="flex justify-between items-start">
-              <div>
-                <h4 class="font-bold text-sm text-slate-200 flex items-center gap-1.5">
-                  <i class="fa-solid fa-user text-blue-400 text-xs"></i> ${l.name}
-                </h4>
-                <p class="text-[11px] text-slate-400 mt-0.5">
-                  <i class="fa-solid fa-phone text-[9px]"></i> ${l.phone || 'ഫോൺ ചേർത്തിട്ടില്ല'} 
-                  ${l.source ? ` | <span class="text-indigo-400 font-bold">${l.source}</span>` : ''}
-                </p>
-              </div>
-              <div class="text-right">
-                <span class="text-xs text-slate-400">തീയതി: <strong class="text-slate-300">${formatDate(l.date)}</strong></span>
-              </div>
+    <!-- Header -->
+    <header class="bg-[#0f172a] border-b border-slate-800 sticky top-0 z-50 px-4 py-3 flex justify-between items-center shadow-lg">
+        <div class="flex items-center gap-3">
+            <img src="./android-chrome-192x192.png" alt="Logo" class="w-10 h-10 rounded-xl border border-blue-500/30 object-cover">
+            <div>
+                <h1 class="text-lg font-bold tracking-wide text-blue-400">Puthanpanam</h1>
+                <p class="text-xs text-slate-400">ലോൺ & പലിശ കണക്കുകൾ</p>
             </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="requestNotificationPermission()" class="p-2 text-slate-400 hover:text-yellow-400 transition" title="Notifications">
+                <i class="fa-solid fa-bell text-lg"></i>
+            </button>
+            <button onclick="exportData()" class="p-2 text-slate-400 hover:text-green-400 transition" title="Export Backup">
+                <i class="fa-solid fa-download text-lg"></i>
+            </button>
+        </div>
+    </header>
 
-            <div class="grid grid-cols-2 gap-2 bg-slate-900/60 p-2 rounded-lg border border-slate-800/40 text-xs">
-              <div>
-                <span class="text-[10px] text-slate-400">ലോൺ തുക</span>
-                <p class="font-bold text-blue-400 text-sm">₹${Number(l.amount).toLocaleString('en-IN')}</p>
-              </div>
-              <div>
-                <span class="text-[10px] text-slate-400">മാസപ്പലിശ</span>
-                <p class="font-bold text-amber-400 text-sm">₹${Number(l.monthlyInterest).toLocaleString('en-IN')}</p>
-              </div>
+    <!-- Reminder Alert Banner -->
+    <div id="reminder-banner" class="hidden m-4 p-3 bg-amber-950/40 border border-amber-500/50 rounded-xl flex items-start gap-3">
+        <div class="text-amber-400 text-lg mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="flex-1">
+            <h4 class="text-sm font-bold text-amber-300">ഇന്ന്/നാളെ പലിശ വാങ്ങേണ്ടവരുണ്ട്!</h4>
+            <div id="reminder-list" class="text-xs text-slate-300 mt-1 space-y-1"></div>
+        </div>
+        <button onclick="document.getElementById('reminder-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-200">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <main class="max-w-md mx-auto p-4 space-y-4">
+
+        <!-- Stat Cards -->
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-[#131b2e] border border-slate-800 p-3.5 rounded-xl">
+                <p class="text-xs text-slate-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> ആകെ Active Loans</p>
+                <h3 id="stat-active-loans" class="text-xl font-bold mt-1 text-slate-100">₹0</h3>
+                <p id="stat-active-count" class="text-[10px] text-slate-500 mt-0.5">0 Active</p>
             </div>
-
-            ${l.note ? `<p class="text-[11px] text-slate-400 bg-slate-900/40 px-2 py-1 rounded border border-slate-800/30">കുറിപ്പ്: ${l.note}</p>` : ''}
-
-            <div class="flex justify-between items-center pt-1 border-t border-slate-800/60 text-xs gap-2">
-              <button onclick="toggleLoanStatus('${l.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg ${isClosed ? 'bg-blue-600/20 text-blue-400 hover:bg-blue-600/30' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'} transition flex items-center gap-1">
-                <i class="fa-solid ${isClosed ? 'fa-rotate-left' : 'fa-check'}"></i> ${isClosed ? 'Active ആക്കുക' : 'ലോൺ അടച്ചു (Close)'}
-              </button>
-              <button onclick="deleteLoan('${l.id}')" class="text-rose-500 hover:text-rose-400 p-1.5 rounded transition text-xs" title="ഡിലീറ്റ്">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+            <div class="bg-[#131b2e] border border-slate-800 p-3.5 rounded-xl">
+                <p class="text-xs text-slate-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ആകെ ലഭിച്ച പലിശ</p>
+                <h3 id="stat-total-interest" class="text-xl font-bold mt-1 text-emerald-400">₹0</h3>
+                <p id="stat-interest-count" class="text-[10px] text-slate-500 mt-0.5">0 ഇടപാടുകൾ</p>
             </div>
-          </div>
-        `;
-      });
-    }
-
-    // 2. RENDER INTEREST LOGS (Bottom to Top: oldest at bottom, newest at top)
-    function renderInterestLogs() {
-      const container = document.getElementById('interest-list');
-      container.innerHTML = '';
-
-      if (interestLogs.length === 0) {
-        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-6">പലിശ വിവരങ്ങൾ ഒന്നും ചേർത്തിട്ടില്ല</div>`;
-        return;
-      }
-
-      // Sort Ascending (Oldest date at the bottom, newest date at the top)
-      const sortedLogs = sortByDateAscending(interestLogs).reverse();
-
-      sortedLogs.forEach(i => {
-        container.innerHTML += `
-          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 shadow-sm space-y-1.5">
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-sm text-emerald-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-receipt text-emerald-400"></i> ${i.loanName || 'ലോൺ ലഭിച്ചത്'}
-              </span>
-              <span class="text-[11px] text-slate-400">തീയതി: <strong class="text-slate-300">${formatDate(i.date)}</strong></span>
+            <div class="bg-[#131b2e] border border-slate-800 p-3.5 rounded-xl col-span-2">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-xs text-slate-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Personal Draws</p>
+                        <h3 id="stat-total-draws" class="text-lg font-bold mt-0.5 text-rose-400">₹0</h3>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] text-slate-400">ബാക്കി പലിശ ലാഭം</p>
+                        <h4 id="stat-net-profit" class="text-sm font-semibold text-blue-400">₹0</h4>
+                    </div>
+                </div>
             </div>
-            <div class="flex justify-between items-center text-xs bg-slate-900/50 p-2 rounded-lg border border-slate-800/40">
-              <div>
-                <span class="text-[10px] text-slate-400">ലഭിച്ച പലിശ</span>
-                <p class="font-bold text-emerald-400 text-sm">₹${Number(i.amount).toLocaleString('en-IN')}</p>
-              </div>
-              <button onclick="deleteInterest('${i.id}')" class="text-rose-500 hover:text-rose-400 p-1.5 transition text-xs" title="ഡിലീറ്റ്">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-            ${i.note ? `<p class="text-[10px] text-slate-400 px-1">കുറിപ്പ്: ${i.note}</p>` : ''}
-          </div>
-        `;
-      });
-    }
+        </div>
 
-    // 3. RENDER DRAWS (Bottom to Top: oldest at bottom, newest at top)
-    function renderDraws() {
-      const container = document.getElementById('draws-list');
-      container.innerHTML = '';
+        <!-- Tab Navigation -->
+        <div class="flex bg-[#131b2e] border border-slate-800 p-1.5 rounded-xl gap-1">
+            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn active flex-1 py-2 px-1 text-center rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-hand-holding-dollar"></i> Loans
+            </button>
+            <button onclick="switchTab('interest')" id="tab-interest" class="tab-btn flex-1 py-2 px-1 text-center rounded-lg text-xs font-semibold text-slate-400 transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-coins"></i> പലിശ
+            </button>
+            <button onclick="switchTab('draws')" id="tab-draws" class="tab-btn flex-1 py-2 px-1 text-center rounded-lg text-xs font-semibold text-slate-400 transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-wallet"></i> Personal Draws
+            </button>
+        </div>
 
-      if (draws.length === 0) {
-        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-6">പേഴ്സണൽ ഡ്രോ വിവരങ്ങൾ ഒന്നും ചേർത്തിട്ടില്ല</div>`;
-        return;
-      }
-
-      // Sort Ascending (Oldest date at the bottom, newest date at the top)
-      const sortedDraws = sortByDateAscending(draws).reverse();
-
-      sortedDraws.forEach(d => {
-        container.innerHTML += `
-          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 shadow-sm space-y-1.5">
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-sm text-rose-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-wallet text-rose-400"></i> ₹${Number(d.amount).toLocaleString('en-IN')}
-              </span>
-              <span class="text-[11px] text-slate-400">തീയതി: <strong class="text-slate-300">${formatDate(d.date)}</strong></span>
-            </div>
-            <div class="flex justify-between items-center text-xs bg-slate-900/50 p-2 rounded-lg border border-slate-800/40">
-              <div>
-                <span class="text-[10px] text-slate-400">ആവശ്യം / ലക്ഷ്യം</span>
-                <p class="text-slate-200 text-xs mt-0.5">${d.purpose}</p>
-              </div>
-              <button onclick="deleteDraw('${d.id}')" class="text-rose-500 hover:text-rose-400 p-1.5 transition text-xs" title="ഡിലീറ്റ്">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    // FORM SUBMIT HANDLERS
-    document.getElementById('loan-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('loan-name').value.trim();
-      const phone = document.getElementById('loan-phone').value.trim();
-      const amount = Number(document.getElementById('loan-amount').value);
-      const interest = Number(document.getElementById('loan-interest').value);
-      const date = document.getElementById('loan-date').value;
-      const source = document.getElementById('loan-source').value.trim();
-      const note = document.getElementById('loan-note').value.trim();
-
-      const newLoan = {
-        id: 'loan_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        name,
-        phone,
-        amount,
-        monthlyInterest: interest,
-        date,
-        source,
-        note,
-        status: 'Active'
-      };
-
-      loans.push(newLoan);
-      saveToStorage();
-      e.target.reset();
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('loan-date').value = today;
-    });
-
-    document.getElementById('interest-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const loanId = document.getElementById('interest-loan-id').value;
-      const amount = Number(document.getElementById('interest-amount').value);
-      const date = document.getElementById('interest-date').value;
-      const note = document.getElementById('interest-note').value.trim();
-
-      const loan = loans.find(l => l.id === loanId);
-      if (!loan) return;
-
-      const newLog = {
-        id: 'int_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        loanId,
-        loanName: loan.name,
-        amount,
-        date,
-        note
-      };
-
-      interestLogs.push(newLog);
-      saveToStorage();
-      e.target.reset();
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('interest-date').value = today;
-    });
-
-    document.getElementById('draw-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const amount = Number(document.getElementById('draw-amount').value);
-      const date = document.getElementById('draw-date').value;
-      const purpose = document.getElementById('draw-purpose').value.trim();
-
-      const newDraw = {
-        id: 'draw_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        amount,
-        date,
-        purpose
-      };
-
-      draws.push(newDraw);
-      saveToStorage();
-      e.target.reset();
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('draw-date').value = today;
-    });
-
-    // ACTIONS
-    function toggleLoanStatus(id) {
-      const loan = loans.find(l => l.id === id);
-      if (loan) {
-        loan.status = loan.status === 'Active' ? 'Closed' : 'Active';
-        saveToStorage();
-      }
-    }
-
-    function deleteLoan(id) {
-      if (confirm('ഈ ലോൺ പൂർണ്ണമായും ഒഴിവാക്കണോ?')) {
-        loans = loans.filter(l => l.id !== id);
-        saveToStorage();
-      }
-    }
-
-    function deleteInterest(id) {
-      if (confirm('ഈ പലിശ റെക്കോർഡ് ഒഴിവാക്കണോ?')) {
-        interestLogs = interestLogs.filter(i => i.id !== id);
-        saveToStorage();
-      }
-    }
-
-    function deleteDraw(id) {
-      if (confirm('ഈ പേഴ്സണൽ ഡ്രോ ഒഴിവാക്കണോ?')) {
-        draws = draws.filter(d => d.id !== id);
-        saveToStorage();
-      }
-    }
-
-    // EXPORT BACKUP
-    document.getElementById('btn-export').addEventListener('click', () => {
-      const backupData = {
-        loans,
-        interestLogs,
-        draws,
-        backupDate: new Date().toISOString()
-      };
-      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Puthanpanam_Backup_${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
-  </script>
-</body>
-</html>
+        <!-- ==================== LOANS TAB ==================== -->
+        <div id="section-loans" class="space-y-4">
+            <!-- Add Loan Form Toggle -->
+            <details class="bg-[#131b2e] border border-slate-800 rounded-xl group overflow-hidden">
+                <summary class="p-4 cursor-pointer font-semibold text-sm flex justify-between items-center text-blue-400 select-none list-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-plus-circle text-blue-500"></i> പുതിയ Loan ചേർക്കുക</span>
+                    <i class="fa-solid fa-chevron-down text-xs group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <form id="loan-form" onsubmit="addLoan(event)" class="p-4 border-t border-slate-800/60 space-y-3 bg-[#0e1424]">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">പേര് *</label>
+                        <input type="text" id="loan-name" required class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">ഫോൺ നമ്പർ</label>
+                            <input type="tel" id="loan-phone" class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">ആരുടെ ഫണ്ട്?</label>
+                            <input type="text" id="loan-source" placeholder="ഉദാ: എന്റെ കൈയിൽ നിന്ന്" class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">കൊടുത്ത തുക (₹) *</label>
+                            <input type="number" id="loan-amount" required class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">പലിശ തീയതി (മാസംതോറും) *</label>
+                            <input type="date" id="loan-date" required class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">മാസപ്പലിശ തുക (₹) *</label>
+                            <input type="number" id="loan-interest" required class="w-full bg-[#161e33] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">പലിശ അടയ്ക്കേണ്ട ദിവസം</label>
+                            <select id="loan-due-day" class="w-
